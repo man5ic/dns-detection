@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DNS Threat Intelligence Platform</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary:#4361ee; --primary-d:#3a56d4;
+      --success:#2dc653; --danger:#ef233c; --warning:#f8961e;
+      --bg:#0d1117; --surface:#161b22; --surface2:#1f2937;
+      --border:#30363d; --text:#e6edf3; --muted:#8b949e; --card-r:14px;
+    }
+    *,*::before,*::after{box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+
+    /* Navbar */
+    .navbar{background:linear-gradient(90deg,#0d1117,#161b22);border-bottom:1px solid var(--border);padding:12px 0;}
+    .navbar-brand{font-weight:700;font-size:1.2rem;color:var(--text)!important;text-decoration:none;}
+    .nav-badge{background:var(--primary);color:#fff;font-size:.62rem;font-weight:600;padding:3px 7px;border-radius:99px;vertical-align:middle;margin-left:6px;}
+    .nav-stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 14px;font-size:.78rem;color:var(--muted);}
+    .nav-stat span{color:var(--text);font-weight:600;}
+
+    /* Hero */
+    .hero{background:linear-gradient(135deg,#0d1117,#161b22 50%,#1a1f2e);border-bottom:1px solid var(--border);padding:48px 0 40px;position:relative;overflow:hidden;}
+    .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,rgba(67,97,238,.15),transparent 60%);pointer-events:none;}
+    .hero-icon{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--primary),#7c5cfc);display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:20px;box-shadow:0 8px 30px rgba(67,97,238,.4);}
+    .hero h1{font-size:2rem;font-weight:700;margin-bottom:8px;}
+    .hero h1 span{color:var(--primary);}
+    .hero p{color:var(--muted);font-size:1rem;max-width:520px;}
+
+    /* Cards */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-r);color:var(--text);}
+    .card-hdr{background:var(--surface2);border-bottom:1px solid var(--border);border-radius:var(--card-r) var(--card-r) 0 0;padding:16px 22px;display:flex;align-items:center;gap:10px;}
+    .card-hdr .icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+    .card-hdr h5{font-size:.95rem;font-weight:600;margin:0;}
+    .card-hdr p{font-size:.78rem;color:var(--muted);margin:0;}
+    .card-bdy{padding:22px;}
+
+    /* Input */
+    .search-wrap{display:flex;gap:10px;align-items:stretch;}
+    .domain-input{flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:13px 18px;color:var(--text);font-size:1rem;transition:border-color .2s,box-shadow .2s;outline:none;}
+    .domain-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(67,97,238,.18);}
+    .domain-input::placeholder{color:var(--muted);}
+    .btn-analyse{background:linear-gradient(135deg,var(--primary),#7c5cfc);border:none;border-radius:10px;padding:13px 28px;color:#fff;font-weight:600;font-size:.95rem;cursor:pointer;transition:opacity .2s,transform .1s;white-space:nowrap;display:flex;align-items:center;gap:8px;}
+    .btn-analyse:hover{opacity:.88;}
+    .btn-analyse:active{transform:scale(.98);}
+    .btn-analyse:disabled{opacity:.5;cursor:default;}
+
+    /* Samples */
+    .samples-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
+    .sample-tag{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:.8rem;color:var(--muted);cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;}
+    .sample-tag:hover{background:var(--surface);color:var(--text);border-color:#555;}
+    .sample-tag.bad{border-color:#7f1d1d;color:#fca5a5;}
+    .sample-tag.bad:hover{background:rgba(239,68,68,.08);}
+
+    /* Verdict */
+    .verdict-box{border-radius:12px;padding:24px;text-align:center;margin-bottom:18px;}
+    .verdict-box.normal{background:rgba(45,198,83,.08);border:1.5px solid rgba(45,198,83,.3);}
+    .verdict-box.malicious{background:rgba(239,35,60,.08);border:1.5px solid rgba(239,35,60,.3);}
+    .verdict-icon{font-size:2.8rem;display:block;margin-bottom:8px;}
+    .verdict-label{font-size:1.4rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+    .verdict-label.normal{color:var(--success);}
+    .verdict-label.malicious{color:var(--danger);}
+    .verdict-domain{font-size:.88rem;color:var(--muted);margin-top:4px;word-break:break-all;}
+
+    /* Confidence */
+    .conf-wrap{margin-bottom:18px;}
+    .conf-label{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:5px;}
+    .conf-label .val{font-weight:600;color:var(--text);}
+    .conf-track{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+    .conf-fill{height:100%;border-radius:99px;transition:width .6s ease;}
+    .conf-fill.normal{background:linear-gradient(90deg,#16a34a,#22c55e);}
+    .conf-fill.malicious{background:linear-gradient(90deg,#b91c1c,#ef4444);}
+
+    /* Details */
+    .detail-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:var(--surface2);border-radius:8px;margin-bottom:6px;font-size:.88rem;}
+    .detail-row .dk{color:var(--muted);}
+    .detail-row .dv{font-weight:600;font-family:monospace;color:var(--primary);}
+
+    /* Feature table */
+    .feat-table{width:100%;border-collapse:collapse;font-size:.87rem;}
+    .feat-table thead tr{background:var(--surface2);}
+    .feat-table th{padding:9px 12px;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);}
+    .feat-table td{padding:8px 12px;border-bottom:1px solid var(--border);}
+    .feat-table tbody tr:last-child td{border-bottom:none;}
+    .feat-table .fv{color:var(--primary);font-weight:600;font-family:monospace;}
+    .feat-table .fs{color:var(--muted);font-size:.78rem;}
+
+    /* Charts */
+    .chart-img{width:100%;border-radius:10px;border:1px solid var(--border);}
+    .chart-title{font-size:.82rem;color:var(--muted);margin-bottom:8px;}
+
+    /* Steps */
+    .step-list{list-style:none;padding:0;margin:0;}
+    .step-list li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);}
+    .step-list li:last-child{border-bottom:none;}
+    .step-num{width:28px;height:28px;border-radius:8px;background:rgba(67,97,238,.18);color:var(--primary);font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .step-body strong{display:block;font-size:.9rem;margin-bottom:2px;}
+    .step-body span{color:var(--muted);font-size:.82rem;}
+
+    /* Stat badges */
+    .stat-badge{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;text-align:center;}
+    .stat-badge .sv{font-size:1.5rem;font-weight:700;color:var(--primary);}
+    .stat-badge .sl{font-size:.75rem;color:var(--muted);margin-top:2px;}
+
+    /* Alert */
+    .alert-warn{background:rgba(248,150,30,.1);border:1px solid rgba(248,150,30,.3);color:#f8961e;border-radius:10px;padding:12px 18px;font-size:.88rem;display:flex;align-items:center;gap:10px;}
+
+    /* Spinner */
+    .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    footer{border-top:1px solid var(--border);padding:20px 0;text-align:center;color:var(--muted);font-size:.8rem;margin-top:48px;}
+
+    @media(max-width:576px){
+      .search-wrap{flex-direction:column;}
+      .hero h1{font-size:1.5rem;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <a class="navbar-brand" href="/">
+      <i class="bi bi-shield-lock-fill me-2" style="color:var(--primary)"></i>
+      DNS Threat Intelligence <span class="nav-badge">ML</span>
+    </a>
+    <div class="d-flex gap-2 flex-wrap">
+      <div class="nav-stat"><i class="bi bi-cpu me-1"></i>Model: <span>Random Forest</span></div>
+      <div class="nav-stat"><i class="bi bi-database me-1"></i>Dataset: <span>Synthetic + CTU-13</span></div>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-icon"><i class="bi bi-broadcast"></i></div>
+    <h1>DNS <span>Tunneling</span> &amp; Botnet Detection</h1>
+    <p>ML-powered real-time analysis of DNS domains — trained on synthetic data and validated against real CTU-13 network flows.</p>
+  </div>
+</section>
+
+<!-- Main -->
+<main class="container py-4">
+
+  {% if not model_ready %}
+  <div class="alert-warn mb-4">
+    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+    <span>Model not found — run <code>python train_model.py</code> first.</span>
+  </div>
+  {% endif %}
+
+  <div class="row g-4">
+
+    <!-- LEFT -->
+    <div class="col-lg-7 d-flex flex-column gap-4">
+
+      <!-- Analyse card -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(67,97,238,.18)">
+            <i class="bi bi-search" style="color:var(--primary)"></i>
+          </div>
+          <div><h5>Domain Analysis</h5><p>Enter any domain name to classify it</p></div>
+        </div>
+        <div class="card-bdy">
+          <div class="search-wrap">
+            <input id="domainInput" class="domain-input" type="text"
+                   placeholder="e.g. google.com  or  encoded-payload.tunnel.xyz"
+                   autocomplete="off" spellcheck="false"/>
+            <button id="analyseBtn" class="btn-analyse" onclick="analyse()">
+              <i class="bi bi-play-fill"></i> Analyse
+            </button>
+          </div>
+          <div class="samples-row">
+            <span style="font-size:.78rem;color:var(--muted)">Quick test:</span>
+            <span class="sample-tag" onclick="setDomain('google.com')"><i class="bi bi-check-circle"></i>google.com</span>
+            <span class="sample-tag" onclick="setDomain('mail.yahoo.com')"><i class="bi bi-check-circle"></i>mail.yahoo.com</span>
+            <span class="sample-tag bad" onclick="setDomain('dGhpcyBpcyBhIHRlc3Q.tunnel.xyz')"><i class="bi bi-x-circle"></i>base64 tunnel</span>
+            <span class="sample-tag bad" onclick="setDomain('a1b2c3defghijklmnopqrstuvwxyz1234567890.evil.com')"><i class="bi bi-x-circle"></i>long encoded</span>
+            <span class="sample-tag bad" onclick="setDomain('sub1.sub2.sub3.sub4.botnet.ru')"><i class="bi bi-x-circle"></i>deep C2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result card -->
+      <div class="card" id="resultCard" style="display:none">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(67,97,238,.18)">
+            <i class="bi bi-bar-chart-fill" style="color:var(--primary)"></i>
+          </div>
+          <div><h5>Analysis Result</h5><p>Classification output with confidence</p></div>
+        </div>
+        <div class="card-bdy">
+          <div id="verdictBox" class="verdict-box">
+            <span class="verdict-icon" id="verdictIcon"></span>
+            <div class="verdict-label" id="verdictLabel"></div>
+            <div class="verdict-domain" id="verdictDomain"></div>
+          </div>
+          <div class="conf-wrap">
+            <div class="conf-label">
+              <span><i class="bi bi-speedometer2 me-1"></i>Confidence</span>
+              <span class="val" id="confPct"></span>
+            </div>
+            <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+          </div>
+          <div id="detailRows"></div>
+        </div>
+      </div>
+
+      <!-- Feature table card -->
+      <div class="card" id="featureCard" style="display:none">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(67,97,238,.18)">
+            <i class="bi bi-table" style="color:var(--primary)"></i>
+          </div>
+          <div><h5>Extracted Feature Vector</h5><p>Seven statistical features fed into the Random Forest</p></div>
+        </div>
+        <div class="card-bdy" style="padding-top:0">
+          <table class="feat-table">
+            <thead><tr><th>Feature</th><th>Value</th><th>Why it matters</th></tr></thead>
+            <tbody id="featTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(248,150,30,.15)">
+            <i class="bi bi-gear-fill" style="color:var(--warning)"></i>
+          </div>
+          <div><h5>How It Works</h5><p>Four-step ML classification pipeline</p></div>
+        </div>
+        <div class="card-bdy" style="padding-top:4px">
+          <ul class="step-list">
+            <li>
+              <div class="step-num">1</div>
+              <div class="step-body"><strong>Feature Extraction</strong>
+              <span>Domain length, subdomain depth, Shannon entropy, digit count, special chars, longest label.</span></div>
+            </li>
+            <li>
+              <div class="step-num">2</div>
+              <div class="step-body"><strong>StandardScaler Normalisation</strong>
+              <span>Features scaled to zero-mean, unit-variance before inference.</span></div>
+            </li>
+            <li>
+              <div class="step-num">3</div>
+              <div class="step-body"><strong>Random Forest (200 trees)</strong>
+              <span>Ensemble votes on Normal vs Malicious with balanced class weights.</span></div>
+            </li>
+            <li>
+              <div class="step-num">4</div>
+              <div class="step-body"><strong>Confidence Score</strong>
+              <span>Probability of the predicted class expressed as a percentage.</span></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+
+      <!-- Stats -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(45,198,83,.15)">
+            <i class="bi bi-graph-up" style="color:var(--success)"></i>
+          </div>
+          <div><h5>Model Performance</h5><p>Synthetic training + CTU-13 validation</p></div>
+        </div>
+        <div class="card-bdy">
+          <div class="row g-2">
+            <div class="col-6"><div class="stat-badge"><div class="sv">~99%</div><div class="sl">Accuracy</div></div></div>
+            <div class="col-6"><div class="stat-badge"><div class="sv">200</div><div class="sl">RF Trees</div></div></div>
+            <div class="col-6"><div class="stat-badge"><div class="sv">2K</div><div class="sl">Synth. Samples</div></div></div>
+            <div class="col-6"><div class="stat-badge"><div class="sv">7</div><div class="sl">Features</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="icon" style="background:rgba(67,97,238,.18)">
+            <i class="bi bi-pie-chart-fill" style="color:var(--primary)"></i>
+          </div>
+          <div><h5>Model Visualisations</h5><p>Feature importance & confusion matrix</p></div>
+        </div>
+        <div class="card-bdy d-flex flex-column gap-3">
+          <div>
+            <div class="chart-title"><i class="bi bi-bar-chart me-1"></i>Feature Importance — Synthetic</div>
+            <img src="{{ url_for('static', filename='feature_importance.png') }}"
+                 class="chart-img" alt="Feature Importance"
+                 onerror="this.parentElement.innerHTML='<p style=\'color:var(--muted);font-size:.82rem\'>Run train_model.py to generate charts.</p>'"/>
+          </div>
+          <div>
+            <div class="chart-title"><i class="bi bi-grid-fill me-1"></i>Confusion Matrix — Synthetic</div>
+            <img src="{{ url_for('static', filename='confusion_matrix.png') }}"
+                 class="chart-img" alt="Confusion Matrix"
+                 onerror="this.parentElement.style.display='none'"/>
+          </div>
+          <div id="cmpWrap">
+            <div class="chart-title"><i class="bi bi-bar-chart-steps me-1"></i>Synthetic vs CTU-13 Comparison</div>
+            <img src="{{ url_for('static', filename='comparison_chart.png') }}"
+                 class="chart-img" alt="Comparison"
+                 onerror="this.parentElement.style.display='none'"/>
+          </div>
+          <div id="realFiWrap">
+            <div class="chart-title"><i class="bi bi-bar-chart me-1"></i>Feature Importance — CTU-13 Real</div>
+            <img src="{{ url_for('static', filename='real_feature_importance.png') }}"
+                 class="chart-img" alt="Real Feature Importance"
+                 onerror="this.parentElement.style.display='none'"/>
+          </div>
+          <div id="realCmWrap">
+            <div class="chart-title"><i class="bi bi-grid-fill me-1"></i>Confusion Matrix — CTU-13 Real</div>
+            <img src="{{ url_for('static', filename='real_confusion_matrix.png') }}"
+                 class="chart-img" alt="Real Confusion Matrix"
+                 onerror="this.parentElement.style.display='none'"/>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /right -->
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <i class="bi bi-shield-lock me-1"></i>
+    DNS Tunneling &amp; Botnet Detection &nbsp;·&nbsp; Python · Scikit-learn · Flask · Bootstrap
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const SIG = {
+  "Domain Length":   "Long domains often carry base64/hex-encoded data.",
+  "Subdomains":      "Many subdomain levels reveal tunnelling hierarchy depth.",
+  "Entropy":         "High Shannon entropy signals encoded/random payload chars.",
+  "Query Frequency": "High frequency queries indicate C2 beaconing behaviour.",
+  "Digit Count":     "Excessive digits suggest hex/base64 binary payloads.",
+  "Special Chars":   "Unusual chars may encode binary data in DNS labels.",
+  "Longest Label":   "Labels near 63 chars (RFC max) are typical tunnel payloads.",
+};
+
+function setDomain(d) {
+  document.getElementById("domainInput").value = d;
+  analyse();
+}
+
+async function analyse() {
+  const domain = document.getElementById("domainInput").value.trim();
+  if (!domain) return;
+  const btn = document.getElementById("analyseBtn");
+  btn.innerHTML = '<span class="spinner"></span> Analysing…';
+  btn.disabled = true;
+  try {
+    const fd = new FormData(); fd.append("domain", domain);
+    const res  = await fetch("/predict", { method:"POST", body:fd });
+    const data = await res.json();
+    if (data.error) { alert("Error: " + data.error); return; }
+
+    const isMal = data.verdict_class === "malicious";
+
+    const vb = document.getElementById("verdictBox");
+    vb.className = "verdict-box " + data.verdict_class;
+    document.getElementById("verdictIcon").textContent = isMal ? "⚠️" : "✅";
+    const vl = document.getElementById("verdictLabel");
+    vl.className = "verdict-label " + data.verdict_class;
+    vl.textContent = data.prediction;
+    document.getElementById("verdictDomain").textContent = data.domain;
+
+    document.getElementById("confPct").textContent = data.confidence + "%";
+    const cf = document.getElementById("confFill");
+    cf.style.width = data.confidence + "%";
+    cf.className = "conf-fill " + data.verdict_class;
+
+    const dr = document.getElementById("detailRows");
+    dr.innerHTML = [["Domain", data.domain],["Prediction",data.prediction],["Confidence",data.confidence+"%"]]
+      .map(([k,v]) => `<div class="detail-row"><span class="dk">${k}</span><span class="dv">${v}</span></div>`)
+      .join("");
+
+    const tbody = document.getElementById("featTbody");
+    tbody.innerHTML = Object.entries(data.features)
+      .map(([f,v]) => `<tr><td>${f}</td><td class="fv">${v}</td><td class="fs">${SIG[f]||""}</td></tr>`)
+      .join("");
+
+    document.getElementById("resultCard").style.display  = "";
+    document.getElementById("featureCard").style.display = "";
+    document.getElementById("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+  } finally {
+    btn.innerHTML = '<i class="bi bi-play-fill"></i> Analyse';
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("domainInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") analyse();
+});
+</script>
+</body>
+</html>
