@@ -4,17 +4,17 @@
 A machine-learning system that detects **DNS tunneling** and **botnet C2 activity** by analysing statistical features of DNS queries. Now features a **hybrid data approach** — trained on synthetic DNS data and validated on real **CTU-13** network flow data.
 
 ---
-##✨ Features
-Hybrid ML pipeline
-Synthetic DNS training
-CTU-13 validation
-Random Forest classifier
-Interactive Bootstrap 5 interface
-Confidence scoring
-Feature importance visualization
-Confusion matrices
-Excel-based performance report
-Vercel deployment
+## ✨ Features
+- Hybrid ML pipeline
+- Synthetic DNS training
+- CTU-13 validation
+- Random Forest classifier
+- Interactive Bootstrap 5 interface
+- Confidence scoring
+- Feature importance visualization
+- Confusion matrices
+- Excel-based performance report
+- Vercel deployment
 ---
 ## 🌐 Live Demo
 
